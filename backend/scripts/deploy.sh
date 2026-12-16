@@ -1,6 +1,6 @@
 #!/bin/bash
 # backend/scripts/deploy.sh
-# Deploys the pdf-search-893 CDK stack and writes pdf_search_outputs.json.
+# Deploys the aws-cdk-pdf-search CDK stack and writes pdf_search_outputs.json.
 #
 # Idempotent:
 #   - Cognito app client: checked by name, created only if missing
@@ -20,7 +20,7 @@ CONFIG_FILE="${PDF_CONFIG_FILE:-${BACKEND_DIR}/bin/config.ts}"
 
 echo ""
 echo "╔══════════════════════════════════════════════╗"
-echo "║        pdf-search-893 — Backend Deploy       ║"
+echo "║      aws-cdk-pdf-search — Backend Deploy     ║"
 echo "╚══════════════════════════════════════════════╝"
 echo ""
 
@@ -34,14 +34,20 @@ fi
 config_field() {
   grep -E "^[[:space:]]+$2:" "$1" | head -1 | sed 's/.*"\([^"]*\)".*/\1/'
 }
-BASE_CONFIG="${BASE_CONFIG_PATH:-${REPO_ROOT}/../cognito-s3-stack-893/base/bin/config.ts}"
+if [ -n "${BASE_CONFIG_PATH:-}" ]; then
+  BASE_CONFIG="$BASE_CONFIG_PATH"
+elif [ -f "${REPO_ROOT}/../aws-cdk-cognito-s3-base/base/bin/config.ts" ]; then
+  BASE_CONFIG="${REPO_ROOT}/../aws-cdk-cognito-s3-base/base/bin/config.ts"
+else
+  BASE_CONFIG="${REPO_ROOT}/../cognito-s3-stack-893/base/bin/config.ts"
+fi
 LOCAL_ID=$(config_field "$CONFIG_FILE" id)
 if [ -n "$LOCAL_ID" ] && [ "$LOCAL_ID" != "your-id-here" ]; then
   CONFIG_ID="$LOCAL_ID"
   ID_FROM="this config.ts"
 else
   if [ ! -f "$BASE_CONFIG" ]; then
-    echo "  ❌ id comes from cognito-s3-stack-893/base/bin/config.ts."
+    echo "  ❌ id comes from aws-cdk-cognito-s3-base/base/bin/config.ts."
     echo "     Not found at: $BASE_CONFIG"
     echo "     Set BASE_CONFIG_PATH if that repo is not a sibling."
     exit 1
@@ -68,7 +74,10 @@ if [ -z "$DOCS_BUCKET" ] || [[ "$DOCS_BUCKET" == your-id-here* ]]; then
 fi
 
 docs_bucket_is_dropbox() {
-  local dropbox_config="${REPO_ROOT}/../dropbox-893/backend/bin/config.ts"
+  local dropbox_config="${REPO_ROOT}/../aws-cdk-dropbox/backend/bin/config.ts"
+  if [ ! -f "$dropbox_config" ]; then
+    dropbox_config="${REPO_ROOT}/../dropbox-893/backend/bin/config.ts"
+  fi
   local field value
   if [ "$DOCS_BUCKET" = "${CONFIG_ID}-private" ] || [ "$DOCS_BUCKET" = "${CONFIG_ID}-public" ]; then
     return 0
