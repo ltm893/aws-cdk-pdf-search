@@ -169,7 +169,7 @@ See **[TESTING.md](TESTING.md)** for what `npm test` covers, what it skips, and 
 
 ## Integrating with the website
 
-Set Amplify env var **`PDF_SEARCH_API_URL`** to `api.base_url` from the outputs file. dliv-web shows this as the **Ancestry** panel; web-app-893 shows **PDF Search**.
+Set Amplify env var **`PDF_SEARCH_API_URL`** to `api.base_url` from the outputs file. The website shows this as **PDF Search**.
 
 ## Security
 

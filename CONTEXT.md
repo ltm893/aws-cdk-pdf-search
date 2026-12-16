@@ -13,7 +13,7 @@ Consumed by the website. A personal fork can add the Ancestry panel.
 | `aws-cdk-dropbox` | Private file manager |
 | `aws-cdk-calendar` | Calendar CRUD |
 | `aws-cdk-pdf-search` | OCR PDF search — **this repo** |
-| `web-app-893` | Generic forkable web frontend |
+| `amplify-web-app` | Generic forkable web frontend |
 | `dliv-web` | Personal dliv.com frontend |
 
 ## What this stack owns
