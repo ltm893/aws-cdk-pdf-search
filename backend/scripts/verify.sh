@@ -40,7 +40,7 @@ check() { [ "$3" = "$2" ] && pass "$1 (HTTP $3)" || fail "$1 (expected HTTP $2, 
 
 echo ""
 echo "╔══════════════════════════════════════════════╗"
-echo "║       pdf-search-893 — Verify Deployment     ║"
+echo "║     aws-cdk-pdf-search — Verify Deployment   ║"
 echo "╚══════════════════════════════════════════════╝"
 echo ""
 echo "  API URL:   $API_URL"
@@ -111,7 +111,7 @@ echo "  ────────────────────────
 TOTAL=$((PASS + FAIL))
 echo "  Results: ${PASS}/${TOTAL} passed"
 if [ "$FAIL" -eq 0 ]; then
-  echo "  ✅ pdf-search-893 is working"
+  echo "  ✅ aws-cdk-pdf-search is working"
 else
   echo "  ❌ ${FAIL} check(s) failed"
 fi

@@ -1,10 +1,10 @@
-# pdf-search-893
+# aws-cdk-pdf-search
 
 ## General
 
 Ancestry uploads a PDF in 8 MB parts into the docs bucket. OCR starts only after the multipart upload completes. Amazon Textract then reads the pages and returns the text. `indexOcr` stores that text, then asks Amazon Bedrock for a one- or two-sentence summary of the document. The deployed function sets `BEDROCK_MODEL_ID` to Amazon Nova Lite, so those summaries come from Nova Lite. If that variable is missing or empty, the call uses Claude 3 Haiku. The summary is saved as `description` and shown under the PDF in Browse Archives. Search matches the Textract text, not the summary. If Textract cannot read the file, the upload is deleted and the PDF is not added to a box.
 
-This is a CDK add-on beside **`cognito-s3-stack-893`**, same pattern as **`dropbox-893`** and **`calendar-893`**. It serves a Cognito-protected search API. Amplify is **not** used for this backend — run **`deploy.sh`**. The website (web-app-893 / dliv-web) is a consumer.
+This is a CDK add-on beside **`aws-cdk-cognito-s3-base`**, same pattern as **`aws-cdk-dropbox`** and **`aws-cdk-calendar`**. It serves a Cognito-protected search API. Amplify is **not** used for this backend — run **`deploy.sh`**. The website is a consumer.
 
 ## Features
 
@@ -29,7 +29,7 @@ The **docs** bucket is referenced only (never created or deleted). This stack **
 
 ## What happens after a PDF is uploaded
 
-Ancestry (dliv-web) sends the file in 8 MB parts. OCR does not start until multipart **complete**. The website then polls `GET /search` until the document is `READY`.
+The website sends the file in 8 MB parts. OCR does not start until multipart **complete**. The website then polls `GET /search` until the document is `READY`.
 
 ```mermaid
 sequenceDiagram
@@ -139,10 +139,11 @@ This does **not** subtract terms from the `VOCAB` rollup (suggest can still ment
 ## Quick start
 
 ```bash
-cd pdf-search-893/backend
+git clone https://github.com/ltm893/aws-cdk-pdf-search.git
+cd aws-cdk-pdf-search/backend
 cp bin/config.example.ts bin/config.ts
 # set userPoolId. docsBucket defaults to {id}-pdf-docs.
-# id comes from cognito-s3-stack-893/base/bin/config.ts
+# id comes from aws-cdk-cognito-s3-base/base/bin/config.ts
 
 ./scripts/deploy.sh
 ./scripts/ingest.sh /path/to/local-pdf-folders   # optional upload + OCR
@@ -160,7 +161,7 @@ Unit and handler tests run locally with no AWS account. The deployed status chec
 `.github/workflows/test.yml` runs `npm test` on pull requests. GitHub does not require that check before a merge. `git push` runs the same `npm test` first, using Node 20. A new clone needs `bash scripts/install-git-hooks.sh` once. `SKIP_TESTS=1 git push` skips the check.
 
 ```bash
-cd pdf-search-893/backend
+cd aws-cdk-pdf-search/backend
 npm test
 ```
 
@@ -168,7 +169,7 @@ See **[TESTING.md](TESTING.md)** for what `npm test` covers, what it skips, and 
 
 ## Integrating with the website
 
-Set Amplify env var **`PDF_SEARCH_API_URL`** to `api.base_url` from the outputs file. dliv-web shows this as the **Ancestry** panel; web-app-893 shows **PDF Search**.
+Set Amplify env var **`PDF_SEARCH_API_URL`** to `api.base_url` from the outputs file. The website shows this as **PDF Search**.
 
 ## Security
 

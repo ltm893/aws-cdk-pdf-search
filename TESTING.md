@@ -1,4 +1,4 @@
-# pdf-search-893 — testing guide
+# aws-cdk-pdf-search — testing guide
 
 Last updated: 2026-10-08
 

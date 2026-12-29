@@ -1,7 +1,7 @@
 {
-  "name": "pdf-search-893-backend",
+  "name": "aws-cdk-pdf-search",
   "version": "1.0.0",
-  "description": "pdf-search-893 CDK stack — OCR PDF search add-on for cognito-s3-stack-893",
+  "description": "aws-cdk-pdf-search CDK stack — OCR PDF search add-on for aws-cdk-cognito-s3-base",
   "scripts": {
     "build": "tsc",
     "deploy": "npx cdk deploy",

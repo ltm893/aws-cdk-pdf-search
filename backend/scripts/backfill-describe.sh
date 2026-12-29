@@ -19,7 +19,7 @@ TABLE=$(python3 -c "import json; print(json.load(open('$OUTPUTS'))['storage']['i
 AWS_REGION=$(grep -E '^\s+awsRegion:' "$CONFIG_FILE" | head -1 | sed 's/.*"\(.*\)".*/\1/')
 
 echo ""
-echo "  pdf-search-893 — describe + vocab backfill"
+echo "  aws-cdk-pdf-search — describe + vocab backfill"
 echo "  Table:  $TABLE"
 echo "  Region: $AWS_REGION"
 echo ""

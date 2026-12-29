@@ -1,19 +1,19 @@
-# CONTEXT.md — pdf-search-893
+# CONTEXT.md — aws-cdk-pdf-search
 # Last updated: 2026-09-22
 
 ## What this repo is
-Standalone add-on for cognito-s3-stack-893.
+Standalone add-on for aws-cdk-cognito-s3-base.
 OCR scanned PDFs in an existing S3 bucket (Amazon Textract) and expose a Cognito-protected search API.
-Consumed by web-app-893 and personal forks such as dliv-web (Ancestry panel).
+Consumed by the website. A personal fork can add the Ancestry panel.
 
 ## Part of the add-on family
 | Repo | Description |
 |------|-------------|
-| `cognito-s3-stack-893` | Base: Cognito + S3 |
-| `dropbox-893` | Private file manager |
-| `calendar-893` | Calendar CRUD |
-| `pdf-search-893` | OCR PDF search — **this repo** |
-| `web-app-893` | Generic forkable web frontend |
+| `aws-cdk-cognito-s3-base` | Base: Cognito + S3 |
+| `aws-cdk-dropbox` | Private file manager |
+| `aws-cdk-calendar` | Calendar CRUD |
+| `aws-cdk-pdf-search` | OCR PDF search — **this repo** |
+| `amplify-web-app` | Generic forkable web frontend |
 | `dliv-web` | Personal dliv.com frontend |
 
 ## What this stack owns
@@ -37,7 +37,7 @@ Consumed by web-app-893 and personal forks such as dliv-web (Ancestry panel).
 
 ## Personal deployment (dliv.com)
 - Stack: `PdfSearchStack-pdfsearch893`
-- User Pool: same pool as dropbox-893
+- User Pool: same pool as aws-cdk-dropbox
 - Docs bucket: `{id}-pdf-docs` (for example `BOX001/file.pdf`)
 
 ## Deploy
@@ -45,7 +45,7 @@ Consumed by web-app-893 and personal forks such as dliv-web (Ancestry panel).
 cd backend
 cp bin/config.example.ts bin/config.ts
 # set userPoolId. docsBucket defaults to {id}-pdf-docs
-# id comes from the sibling cognito-s3-stack-893/base/bin/config.ts
+# id comes from the sibling aws-cdk-cognito-s3-base/base/bin/config.ts
 ./scripts/deploy.sh
 ./scripts/ingest.sh /path/to/pdf-folders
 ./scripts/verify.sh --email you@example.com --password 'yourpassword'
@@ -71,7 +71,7 @@ Writes `pdf_search_outputs.json` at repo root (gitignored).
 
 ## Structure
 ```
-pdf-search-893/
+aws-cdk-pdf-search/
 ├── backend/
 │   ├── bin/app.ts
 │   ├── bin/config.ts            ← gitignored
