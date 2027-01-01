@@ -15,4 +15,11 @@ export const config = {
   // Archive PDFs (BOX001/file.pdf). deploy.sh creates {id}-pdf-docs when it is missing.
   // The stack imports this bucket and does not delete it. Dropbox lists {id}-private.
   docsBucket: "your-id-here-pdf-docs",
+
+  // Page extracts. Set this before the first deploy. A bucket name cannot change later.
+  // An existing stack that already created {id}-ancestry-extracts must keep that name.
+  extractsBucket: "your-id-here-pdf-extracts",
+
+  // Bedrock prompt for the short description stored after OCR.
+  describePrompt: "Write a 1-2 sentence description of this scanned document. Mention names, places, and dates when they appear. No preamble, labels, or quotation marks.",
 };

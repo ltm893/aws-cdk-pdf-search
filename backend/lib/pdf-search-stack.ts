@@ -13,12 +13,15 @@ import * as events from "aws-cdk-lib/aws-events";
 import * as targets from "aws-cdk-lib/aws-events-targets";
 import * as cr from "aws-cdk-lib/custom-resources";
 import * as path from "path";
+import { resolveDescribePrompt, resolveExtractsBucket } from "./baseId.cjs";
 
 export interface PdfSearchConfig {
   id: string;
   awsRegion: string;
   userPoolId: string;
   docsBucket: string;
+  extractsBucket?: string;
+  describePrompt?: string;
 }
 
 export interface PdfSearchStackProps extends cdk.StackProps {
@@ -80,8 +83,11 @@ export class PdfSearchStack extends cdk.Stack {
     s3.Bucket.fromBucketName(this, "DocsBucket", config.docsBucket);
     const bucketArn = `arn:aws:s3:::${config.docsBucket}`;
 
+    const extractsBucketName = resolveExtractsBucket(config.id, config.extractsBucket);
+    const describePrompt = resolveDescribePrompt(config.describePrompt);
+
     const extractsBucket = new s3.Bucket(this, "ExtractsBucket", {
-      bucketName: `${config.id}-ancestry-extracts`,
+      bucketName: extractsBucketName,
       blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
       encryption: s3.BucketEncryption.S3_MANAGED,
       enforceSSL: true,
@@ -174,6 +180,7 @@ export class PdfSearchStack extends cdk.Stack {
         DOCS_BUCKET: config.docsBucket,
         BEDROCK_MODEL_ID: "amazon.nova-lite-v1:0",
         BEDROCK_FALLBACK_MODEL_ID: "amazon.nova-lite-v1:0",
+        BEDROCK_PROMPT: describePrompt,
       },
     });
     indexOcrFn.addToRolePolicy(new iam.PolicyStatement({
@@ -293,6 +300,7 @@ export class PdfSearchStack extends cdk.Stack {
         DOCS_BUCKET: config.docsBucket,
         EXTRACTS_BUCKET: extractsBucket.bucketName,
         START_OCR_FUNCTION_NAME: startOcrFn.functionName,
+        BEDROCK_PROMPT: describePrompt,
       },
     });
     startOcrFn.grantInvoke(uploadFn);

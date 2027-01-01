@@ -30,5 +30,17 @@ export INDEX_TABLE="$TABLE"
 export AWS_REGION
 export AWS_DEFAULT_REGION="$AWS_REGION"
 export BEDROCK_MODEL_ID="${BEDROCK_MODEL_ID:-anthropic.claude-3-haiku-20240307-v1:0}"
+if [ -z "${BEDROCK_PROMPT:-}" ]; then
+  DESCRIBE_PROMPT=$(python3 - "$CONFIG_FILE" <<'PY'
+import re, sys
+text = open(sys.argv[1]).read()
+match = re.search(r'^\s*describePrompt:\s*"((?:\\.|[^"\\])*)"', text, re.M)
+print(match.group(1) if match else "")
+PY
+)
+  if [ -n "$DESCRIBE_PROMPT" ]; then
+    export BEDROCK_PROMPT="$DESCRIBE_PROMPT"
+  fi
+fi
 
 exec node "${BACKEND_DIR}/lambda/indexOcr/backfill-describe.mjs" "$@"

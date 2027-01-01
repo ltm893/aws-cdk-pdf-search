@@ -6,6 +6,7 @@ import {
   estimateIngestBatch,
   estimateIngestCost,
   estimateTokens,
+  novaInputTokens,
 } from "./cost.mjs";
 
 test("a 12-page PDF is Textract pages plus one Nova Lite ceiling", () => {
@@ -41,4 +42,17 @@ test("token estimate counts 4 characters as one token", () => {
 
 test("zero pages is rejected", () => {
   assert.throws(() => estimateIngestCost(0), /pages must be a positive number/);
+});
+
+test("a custom BEDROCK_PROMPT changes the Nova input token estimate", () => {
+  const previous = process.env.BEDROCK_PROMPT;
+  process.env.BEDROCK_PROMPT = "Describe this document.";
+  try {
+    const cost = estimateIngestCost(1);
+    assert.equal(cost.novaInputTokens, novaInputTokens("Describe this document."));
+    assert.notEqual(cost.novaInputTokens, NOVA_INPUT_TOKENS);
+  } finally {
+    if (previous === undefined) delete process.env.BEDROCK_PROMPT;
+    else process.env.BEDROCK_PROMPT = previous;
+  }
 });

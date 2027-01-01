@@ -2,10 +2,20 @@
 import "source-map-support/register";
 import * as cdk from "aws-cdk-lib";
 import { PdfSearchStack } from "../lib/pdf-search-stack";
+import { resolveDescribePrompt, resolveExtractsBucket } from "../lib/baseId.cjs";
 import { withBaseId } from "./baseConfig";
 import { config as localConfig } from "./config";
 
-const config = withBaseId(localConfig);
+const withId = withBaseId(localConfig);
+const local = localConfig as typeof localConfig & {
+  extractsBucket?: string;
+  describePrompt?: string;
+};
+const config = {
+  ...withId,
+  extractsBucket: resolveExtractsBucket(withId.id, local.extractsBucket),
+  describePrompt: resolveDescribePrompt(local.describePrompt),
+};
 
 const app = new cdk.App();
 const stackName = `PdfSearchStack-${config.id}`;

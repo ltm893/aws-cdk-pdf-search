@@ -9,8 +9,12 @@ const MODEL_ID = process.env.BEDROCK_MODEL_ID || "anthropic.claude-3-haiku-20240
 const FALLBACK_MODEL_ID = process.env.BEDROCK_FALLBACK_MODEL_ID || "amazon.nova-lite-v1:0";
 const MAX_EXCERPT = 8000;
 const MAX_DESCRIPTION = 600;
+const DEFAULT_PROMPT = "Write a 1-2 sentence description of this scanned document for a family archive. Mention names, places, dates, and churches when they appear. No preamble, labels, or quotation marks.";
 
-const PROMPT = "Write a 1-2 sentence description of this scanned document for a family archive. Mention names, places, dates, and churches when they appear. No preamble, labels, or quotation marks.";
+function describePrompt() {
+  const fromEnv = String(process.env.BEDROCK_PROMPT || "").trim();
+  return fromEnv || DEFAULT_PROMPT;
+}
 
 let client;
 let warnedFallback = false;
@@ -33,7 +37,7 @@ async function converse(modelId, excerpt) {
     inferenceConfig: { maxTokens: 120, temperature: 0.2 },
     messages: [{
       role: "user",
-      content: [{ text: `${PROMPT}\n\n${excerpt}` }],
+      content: [{ text: `${describePrompt()}\n\n${excerpt}` }],
     }],
   }));
   return (resp.output?.message?.content || [])

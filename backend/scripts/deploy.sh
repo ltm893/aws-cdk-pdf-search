@@ -61,6 +61,7 @@ if [ -z "$AWS_REGION" ] && [ -f "$BASE_CONFIG" ]; then
 fi
 USER_POOL_ID=$(config_field "$CONFIG_FILE" userPoolId)
 DOCS_BUCKET=$(config_field "$CONFIG_FILE" docsBucket)
+EXTRACTS_BUCKET=$(config_field "$CONFIG_FILE" extractsBucket)
 
 if [ -z "$CONFIG_ID" ] || [ "$CONFIG_ID" = "your-id-here" ] || [ -z "$AWS_REGION" ] || [ -z "$USER_POOL_ID" ]; then
   echo "  ❌ Could not read id, region, and userPoolId."
@@ -71,6 +72,12 @@ fi
 if [ -z "$DOCS_BUCKET" ] || [[ "$DOCS_BUCKET" == your-id-here* ]]; then
   echo "  ❌ Set docsBucket to ${CONFIG_ID}-pdf-docs."
   exit 1
+fi
+
+if [ -z "$EXTRACTS_BUCKET" ]; then
+  EXTRACTS_BUCKET="${CONFIG_ID}-ancestry-extracts"
+elif [[ "$EXTRACTS_BUCKET" == your-id-here* ]]; then
+  EXTRACTS_BUCKET="${EXTRACTS_BUCKET/your-id-here/$CONFIG_ID}"
 fi
 
 docs_bucket_is_dropbox() {
@@ -195,7 +202,7 @@ else
   echo "    API Gateway:     will be created by CDK"
 fi
 echo "    S3 docs bucket:  $DOCS_BUCKET (created when missing, then imported)"
-echo "    S3 extracts:     ${CONFIG_ID}-ancestry-extracts (created, retained; objects expire after 7 days)"
+echo "    S3 extracts:     $EXTRACTS_BUCKET (created, retained; objects expire after 7 days)"
 echo "    DynamoDB:        ${CONFIG_ID}-pdf-search-index"
 echo ""
 read -p "  Proceed? (y/n): " CONFIRM

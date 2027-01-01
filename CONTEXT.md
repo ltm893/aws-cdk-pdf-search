@@ -1,5 +1,5 @@
 # CONTEXT.md — aws-cdk-pdf-search
-# Last updated: 2026-09-22
+# Last updated: 2027-01-01
 
 ## What this repo is
 Standalone add-on for aws-cdk-cognito-s3-base.
@@ -25,7 +25,7 @@ Consumed by the website. A personal fork can add the Ancestry panel.
 - Lambda: **unindex** — Object Deleted → drop DOC/PAGE/JOB rows
 - Lambda: **searchApi** — GET /search, GET /documents, GET /suggest
 - Lambda: **uploadApi** — POST /uploads*, POST/GET /extracts
-- S3 extracts bucket (`{id}-ancestry-extracts`, retained; each object expires after 7 days)
+- S3 extracts bucket (`extractsBucket` in `config.ts`, retained; each object expires after 7 days). Omitted name defaults to `{id}-ancestry-extracts`.
 - SNS topic + EventBridge rule for new PDFs
 
 ## What this stack imports (never creates or deletes)
@@ -33,7 +33,7 @@ Consumed by the website. A personal fork can add the Ancestry panel.
 - S3 docs bucket — from `config.ts` (CORS is updated for GET/HEAD/PUT/POST). `deploy.sh` creates `{id}-pdf-docs` when that bucket is missing. The stack imports it and does not delete it. Dropbox lists `{id}-private`.
 
 ## What this stack creates and retains
-- S3 extracts bucket `{id}-ancestry-extracts` — page extracts from the Ancestry viewer, deleted 7 days after upload
+- S3 extracts bucket from `extractsBucket` — page extracts from the website viewer, deleted 7 days after upload. `describePrompt` is the Bedrock sentence for the stored description.
 
 ## Personal deployment (dliv.com)
 - Stack: `PdfSearchStack-pdfsearch893`
@@ -45,6 +45,7 @@ Consumed by the website. A personal fork can add the Ancestry panel.
 cd backend
 cp bin/config.example.ts bin/config.ts
 # set userPoolId. docsBucket defaults to {id}-pdf-docs
+# set extractsBucket and describePrompt
 # id comes from the sibling aws-cdk-cognito-s3-base/base/bin/config.ts
 ./scripts/deploy.sh
 ./scripts/ingest.sh /path/to/pdf-folders

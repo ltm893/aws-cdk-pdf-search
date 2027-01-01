@@ -9,13 +9,20 @@ export const NOVA_MAX_EXCERPT_CHARS = 8000;
 export const NOVA_MAX_OUTPUT_TOKENS = 120;
 export const NOVA_PROMPT = "Write a 1-2 sentence description of this scanned document for a family archive. Mention names, places, dates, and churches when they appear. No preamble, labels, or quotation marks.";
 
-const NOVA_INPUT_CHARS = NOVA_PROMPT.length + 2 + NOVA_MAX_EXCERPT_CHARS;
+export function currentNovaPrompt() {
+  const fromEnv = String(process.env.BEDROCK_PROMPT || "").trim();
+  return fromEnv || NOVA_PROMPT;
+}
 
 export function estimateTokens(chars) {
   return Math.ceil(Math.max(0, Number(chars) || 0) / 4);
 }
 
-export const NOVA_INPUT_TOKENS = estimateTokens(NOVA_INPUT_CHARS);
+export function novaInputTokens(prompt = currentNovaPrompt()) {
+  return estimateTokens(String(prompt).length + 2 + NOVA_MAX_EXCERPT_CHARS);
+}
+
+export const NOVA_INPUT_TOKENS = novaInputTokens(NOVA_PROMPT);
 
 function roundUsd(amount) {
   return Math.round(amount * 1e6) / 1e6;
@@ -29,8 +36,9 @@ export function estimateIngestCost(pageCount) {
     throw err;
   }
   const textractUsd = roundUsd(pages * TEXTRACT_USD_PER_PAGE);
+  const inputTokens = novaInputTokens();
   const novaUsd = roundUsd(
-    (NOVA_INPUT_TOKENS * NOVA_INPUT_USD_PER_MILLION) / 1e6
+    (inputTokens * NOVA_INPUT_USD_PER_MILLION) / 1e6
     + (NOVA_MAX_OUTPUT_TOKENS * NOVA_OUTPUT_USD_PER_MILLION) / 1e6
   );
   return {
@@ -38,7 +46,7 @@ export function estimateIngestCost(pageCount) {
     textractUsd,
     novaUsd,
     totalUsd: roundUsd(textractUsd + novaUsd),
-    novaInputTokens: NOVA_INPUT_TOKENS,
+    novaInputTokens: inputTokens,
     novaOutputTokens: NOVA_MAX_OUTPUT_TOKENS,
   };
 }

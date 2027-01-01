@@ -7,6 +7,9 @@ const {
   resolveRegion,
   resolveCalendarTable,
   resolveCreateTable,
+  resolveExtractsBucket,
+  resolveDescribePrompt,
+  DEFAULT_DESCRIBE_PROMPT,
 } = createRequire(import.meta.url)("./baseId.cjs");
 
 test("id comes from the base config when the add-on omits it", () => {
@@ -36,4 +39,21 @@ test("calendar table defaults to {id}-calendar and createTable defaults to true"
   assert.equal(resolveCreateTable(undefined), true);
   assert.equal(resolveCreateTable(false), false);
   assert.equal(resolveCreateTable(true), true);
+});
+
+test("extracts bucket defaults to {id}-ancestry-extracts and keeps a custom name", () => {
+  assert.equal(resolveExtractsBucket("acme", undefined), "acme-ancestry-extracts");
+  assert.equal(resolveExtractsBucket("acme", ""), "acme-ancestry-extracts");
+  assert.equal(resolveExtractsBucket("acme", "your-id-here-pdf-extracts"), "acme-pdf-extracts");
+  assert.equal(resolveExtractsBucket("acme", "acme-pdf-extracts"), "acme-pdf-extracts");
+  assert.equal(resolveExtractsBucket("pdfsearch893", "pdfsearch893-ancestry-extracts"), "pdfsearch893-ancestry-extracts");
+});
+
+test("describe prompt defaults to the family-archive sentence", () => {
+  assert.equal(resolveDescribePrompt(undefined), DEFAULT_DESCRIBE_PROMPT);
+  assert.equal(resolveDescribePrompt("  "), DEFAULT_DESCRIBE_PROMPT);
+  assert.equal(
+    resolveDescribePrompt("Write a 1-2 sentence description of this scanned document."),
+    "Write a 1-2 sentence description of this scanned document.",
+  );
 });

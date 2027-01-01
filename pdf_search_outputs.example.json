@@ -10,7 +10,7 @@
   },
   "storage": {
     "docs_bucket": "your-id-here-private",
-    "extracts_bucket": "your-id-here-ancestry-extracts",
+    "extracts_bucket": "your-id-here-pdf-extracts",
     "index_table": "your-id-here-pdf-search-index"
   },
   "ingest": {

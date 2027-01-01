@@ -38,6 +38,7 @@ Handler tests that build a presigned URL (`GET /documents`, `POST /uploads/parts
 | `lambda/indexOcr/events.test.mjs` | Textract SNS and body messages, folder and filename from a key |
 | `lambda/startOcr/events.test.mjs` | S3 and EventBridge keys, PDF and prefix filters, Textract job tags |
 | `lambda/unindex/events.test.mjs` | Delete-event keys, and which keys unindex ignores |
+| `lib/baseId.test.mjs` | Id and region from the base config. Extracts bucket and describe prompt defaults, including a custom bucket name |
 
 ### Handler tests
 
@@ -54,7 +55,7 @@ Handler tests that build a presigned URL (`GET /documents`, `POST /uploads/parts
 These functions have no test, or only the path named above:
 
 - **Upload routes other than create, sign one part, complete, and extracts.** `DELETE /uploads` and `POST /uploads/abort` are untested. Extract list, GET, DELETE, and the 7-day POST URL are tested.
-- **`summarizeText` edge paths.** The index success test calls it once and uses the stubbed model text. Text shorter than 40 characters, an empty model reply, and the Nova fallback when Haiku is blocked are untested.
+- **`summarizeText` edge paths.** The index success test calls it once and uses the stubbed model text. A custom `BEDROCK_PROMPT` is tested. An empty model reply and the Nova fallback when Haiku is blocked are untested.
 - **Other index branches.** An SNS message with no S3 key, Textract `NextToken` pagination, a failed corpus read, and more than one 25-item DynamoDB batch.
 - **`startOcr` cleanup error.** A Textract start error is tested, including the S3 delete. Skipping `OCR_STARTED` and `READY` is tested. A failed discard after that error is not.
 - **`backend/lambda/indexOcr/backfill-describe.mjs`.** The one-shot vocab and description script.

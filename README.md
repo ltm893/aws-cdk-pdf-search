@@ -25,7 +25,7 @@ This is a CDK add-on beside **`aws-cdk-cognito-s3-base`**, same pattern as **`aw
 - `ingest.sh` starts OCR for files already in the bucket
 - `backfill-describe.sh` adds descriptions + vocab for PDFs already READY
 
-The **docs** bucket is referenced only (never created or deleted). This stack **does** create a retained **extracts** bucket (`{id}-ancestry-extracts`).
+The **docs** bucket is referenced only (never created or deleted). This stack **does** create a retained **extracts** bucket. `extractsBucket` in `config.ts` sets the name. A new site can use `{id}-pdf-extracts`. An existing stack that already created `{id}-ancestry-extracts` must keep that name.
 
 ## What happens after a PDF is uploaded
 
@@ -78,7 +78,7 @@ When Textract succeeds, `indexOcr` stores each page’s line text, then asks Ama
 
 1. Page text is joined in page order. Each page is already clipped at 350,000 characters.
 2. The model sees only the first **8,000** characters of that text.
-3. The prompt asks for 1–2 sentences for a family archive, including names, places, dates, and churches, with no preamble.
+3. The prompt comes from `describePrompt` in `config.ts`. The example asks for 1–2 sentences about the scanned document, including names, places, and dates, with no preamble. If that field is omitted, the call uses a family-archive prompt that also mentions churches.
 4. The deployed `indexOcr` function sets `BEDROCK_MODEL_ID` and `BEDROCK_FALLBACK_MODEL_ID` to Amazon Nova Lite (`amazon.nova-lite-v1:0`), so current runs store a Nova Lite summary. If `BEDROCK_MODEL_ID` is missing or empty, the call uses Claude 3 Haiku (`anthropic.claude-3-haiku-20240307-v1:0`). If Bedrock blocks Haiku, the call retries on `BEDROCK_FALLBACK_MODEL_ID`, which defaults to Amazon Nova Lite. The reply is limited to **120 tokens**.
 5. The saved description is cut at **600** characters. If the model returns nothing, or the call fails, the first **180** characters of the OCR text are stored instead. Fewer than **40** characters of OCR stores `Scanned images; little readable text.`
 
@@ -90,7 +90,7 @@ When Textract succeeds, `indexOcr` stores each page’s line text, then asks Ama
 
 ## Extracts
 
-An extract is a JPEG of one PDF page, stored in the extracts bucket (`{id}-ancestry-extracts`). The website creates one only from the open PDF. The range starts on the page being viewed. **Extract** opens that range on the viewer bar (**Pages** with a from–to range, or **Entire PDF**). **Save Extract** writes the pages. The button then returns to **Extract**, and **Clipboard** on the bar copies the shareable link. Each page is rendered in the browser and uploaded on its own. A range or a whole PDF is several objects, not one file.
+An extract is a JPEG of one PDF page, stored in the extracts bucket named by `extractsBucket`. The website creates one only from the open PDF. The range starts on the page being viewed. **Extract** opens that range on the viewer bar (**Pages** with a from–to range, or **Entire PDF**). **Save Extract** writes the pages. The button then returns to **Extract**, and **Clipboard** on the bar copies the shareable link. Each page is rendered in the browser and uploaded on its own. A range or a whole PDF is several objects, not one file.
 
 The object key is `{folder}/{filename}-p{page}-{stamp}.jpg`. `folder` is the first path segment of the source PDF, and `filename` is the PDF name without `.pdf`. `stamp` is the upload time (`YYYYMMDDTHHMMSSZ`). Nested PDF paths keep only that filename. Pages saved in one **Save Extract** share that stamp. **Show all extracts** lists that range as one row: box, PDF, page range, and date, newest first. A later save of a different page stays on its own row. `GET /extracts` returns one item per page. The website groups those items. Keys that do not match this pattern are skipped. There is no extract table in DynamoDB.
 
@@ -141,6 +141,8 @@ That base repo’s prerequisites also apply here. See [Prerequisites](https://gi
 
 This stack also needs an archive **S3 bucket**. `docsBucket` defaults to `{id}-pdf-docs`. `deploy.sh` creates that bucket when it is missing, then the stack imports it. Point `docsBucket` at an existing archive bucket to use that bucket. Dropbox lists `{id}-private`.
 
+Set `extractsBucket` and `describePrompt` in `backend/bin/config.ts` before the first deploy. A bucket name cannot be changed later. Leave `extractsBucket` unset only when the stack already owns `{id}-ancestry-extracts`.
+
 ## Quick start
 
 ```bash
@@ -149,6 +151,8 @@ cd aws-cdk-pdf-search/backend
 cp bin/config.example.ts bin/config.ts
 # set userPoolId from aws-cdk-cognito-s3-base base_outputs.json.
 # docsBucket defaults to {id}-pdf-docs.
+# extractsBucket defaults to {id}-pdf-extracts in the example file.
+# describePrompt is the Bedrock sentence used after OCR.
 # id comes from aws-cdk-cognito-s3-base/base/bin/config.ts
 
 ./scripts/deploy.sh
