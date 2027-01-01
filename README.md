@@ -1,5 +1,16 @@
 # aws-cdk-pdf-search
 
+Serverless OCR and full-text PDF search add-on for [aws-cdk-cognito-s3-base](https://github.com/ltm893/aws-cdk-cognito-s3-base). Upload scanned or digital PDFs to S3, extract the text with Amazon Textract, write a short summary with Amazon Bedrock, and share temporary page extracts.
+
+## Why this exists
+
+Deploy this when you have PDFs you need to find again by the words inside them. Typical uses:
+
+- Genealogy and family archives: church records, census pages, and letters
+- Household receipts, bills, and warranties
+- Product manuals and other scanned documentation
+- A searchable personal document vault
+
 ## General
 
 The website uploads a PDF in 8 MB parts into the docs bucket. The PDF can hold any scanned or text content. OCR starts only after the multipart upload completes. Amazon Textract then reads the pages and returns the text. `indexOcr` stores that text, then asks Amazon Bedrock for a one- or two-sentence summary of the document. The deployed function sets `BEDROCK_MODEL_ID` to Amazon Nova Lite, so those summaries come from Nova Lite. If that variable is missing or empty, the call uses Claude 3 Haiku. The summary is saved as `description` and shown under the PDF in Browse Archives. Search matches the Textract text, not the summary. If Textract cannot read the file, the upload is deleted and the PDF is not added to a box.
@@ -8,18 +19,36 @@ This is a CDK add-on beside **`aws-cdk-cognito-s3-base`**, same pattern as **`aw
 
 ## Features
 
-- **`GET /search`** — list indexed documents (Cognito JWT)
-- **`GET /search?q=`** — full-text search with page snippets
-- **`GET /suggest?q=`** — 10 most common matching terms (autocomplete)
-- **`GET /documents?key=`** — presigned PDF download URL (1 hour)
-- **`POST /uploads`** — start multipart PDF upload into the docs bucket
-- **`POST /uploads/parts`** — presigned UploadPart URLs
-- **`POST /uploads/complete`** / **`POST /uploads/abort`**
-- **`POST /extracts`** — presigned PUT for one JPEG/PNG page extract, plus a 7-day GET URL
-- **`GET /extracts`** — list saved extract pages (box, PDF, page, date)
-- **`GET /extracts?key=`** — presigned GET for the time an extract has left. A request after 7 days deletes the object and returns 404
-- **`DELETE /extracts?key=`** — delete one extract page
-- **`DELETE /uploads?key=`** — delete a PDF from the docs bucket (website Remove); Object Deleted then unindexes it
+All API routes below require a Cognito JWT.
+
+### Search and autocomplete
+
+| Method and path | Purpose |
+| --- | --- |
+| `GET /search` | List indexed documents |
+| `GET /search?q=` | Full-text search with page snippets |
+| `GET /suggest?q=` | 10 most common matching terms (autocomplete) |
+| `GET /documents?key=` | Presigned PDF download URL (1 hour) |
+
+### Multipart uploads
+
+| Method and path | Purpose |
+| --- | --- |
+| `POST /uploads` | Start a multipart PDF upload into the docs bucket |
+| `POST /uploads/parts` | Presigned UploadPart URLs |
+| `POST /uploads/complete` | Finish the multipart upload |
+| `POST /uploads/abort` | Abort the multipart upload |
+| `DELETE /uploads?key=` | Delete a PDF from the docs bucket (website Remove). Object Deleted then unindexes it |
+
+### Temporary page extracts
+
+| Method and path | Purpose |
+| --- | --- |
+| `POST /extracts` | Presigned PUT for one JPEG/PNG page extract, plus a 7-day GET URL |
+| `GET /extracts` | List saved extract pages (box, PDF, page, date) |
+| `GET /extracts?key=` | Presigned GET for the time an extract has left. A request after 7 days deletes the object and returns 404 |
+| `DELETE /extracts?key=` | Delete one extract page |
+
 - After OCR, Amazon Nova Lite writes a short `description` onto each document. Claude 3 Haiku is used only when `BEDROCK_MODEL_ID` is unset
 - New PDFs in the docs bucket start OCR automatically (S3 → EventBridge)
 - `ingest.sh` starts OCR for files already in the bucket
@@ -164,6 +193,10 @@ cp bin/config.example.ts bin/config.ts
 
 `deploy.sh` writes **`pdf_search_outputs.json`** at the repo root (gitignored).
 
+## Integrating with the website
+
+Set Amplify env var **`PDF_SEARCH_API_URL`** to `api.base_url` from the outputs file. The website shows this as **PDF Search**. `SITE_PDF_SEARCH_LABEL` can rename that nav item. dliv.com sets the label to **Ancestry**.
+
 ## Testing
 
 Unit and handler tests run locally with no AWS account. The deployed status checks in `verify.sh` are separate.
@@ -176,10 +209,6 @@ npm test
 ```
 
 See **[TESTING.md](TESTING.md)** for what `npm test` covers, what it skips, and what `verify.sh` proves.
-
-## Integrating with the website
-
-Set Amplify env var **`PDF_SEARCH_API_URL`** to `api.base_url` from the outputs file. The website shows this as **PDF Search**. `SITE_PDF_SEARCH_LABEL` can rename that nav item. dliv.com sets the label to **Ancestry**.
 
 ## Security
 
