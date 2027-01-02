@@ -158,6 +158,20 @@ sequenceDiagram
 
 This does **not** subtract terms from the `VOCAB` rollup (suggest can still mention words from a removed PDF until a corpus rebuild). Deleting a PDF leaves its page extracts in place until **Remove** or the 7-day lifetime.
 
+## Limits & Edge Cases
+
+| Area | Limit or Behavior | Details |
+| :--- | :--- | :--- |
+| **Unreadable PDFs** | Textract job fails, or `< 40` characters extracted | If Textract cannot read the PDF, the uploaded file is deleted from S3 and excluded from DynamoDB. Files with fewer than 40 characters of OCR stay in the index and store `"Scanned images; little readable text."` as their description. |
+| **Page Text Storage** | `350,000` chars per page | Individual page text is truncated at 350,000 characters before storing in DynamoDB (`PAGE#` items). |
+| **AI Summary Input** | First `8,000` characters | Amazon Bedrock only inspects the first 8,000 characters of joined page text when generating the document summary. |
+| **AI Summary Output** | `120` tokens / `600` chars | Model responses are capped at 120 tokens and trimmed to 600 characters. If Bedrock fails or returns empty, the first 180 characters of OCR text are used as a fallback. |
+| **Search Snippets** | Up to `3` pages (`~180` chars) | `GET /search?q=` matches against full OCR text (not the AI summary) and returns up to 3 matching page snippets per document. |
+| **Multipart Uploads** | `8 MB` chunks | Browser uploads split PDFs into 8 MB parts; Textract does not start until `POST /uploads/complete` succeeds. |
+| **Page Extracts TTL** | `7 days` (`EXTRACT_TTL_SECONDS`) | Extract links expire after 7 days. Any `GET /extracts?key=` request after expiration deletes the object and returns `404`; S3 lifecycle rules clean up unrequested objects daily. |
+| **Deleting PDFs** | Extracts & `VOCAB` retained | Deleting a source PDF removes its DynamoDB `META`, `PAGE#`, and `JOB#` rows, but leaves existing 7-day page extracts intact and keeps autocomplete terms in `VOCAB` until a corpus rebuild. |
+| **Bucket Names** | Immutable after deploy | `extractsBucket` (and `docsBucket` if created by `deploy.sh`) cannot be renamed once deployed without recreating the bucket. |
+
 ## Prerequisites
 
 Deploy **[aws-cdk-cognito-s3-base](https://github.com/ltm893/aws-cdk-cognito-s3-base)** first. This add-on uses that stack’s Cognito User Pool. `id` is read from `aws-cdk-cognito-s3-base/base/bin/config.ts`. Copy `user_pool_id` from `base_outputs.json` into `backend/bin/config.ts`.
