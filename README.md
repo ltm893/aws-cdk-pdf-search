@@ -11,12 +11,6 @@ Deploy this when you have PDFs you need to find again by the words inside them. 
 - Product manuals and other scanned documentation
 - A searchable personal document vault
 
-## General
-
-The website uploads a PDF in 8 MB parts into the docs bucket. The PDF can hold any scanned or text content. OCR starts only after the multipart upload completes. Amazon Textract then reads the pages and returns the text. `indexOcr` stores that text, then asks Amazon Bedrock for a one- or two-sentence summary of the document. The deployed function sets `BEDROCK_MODEL_ID` to Amazon Nova Lite, so those summaries come from Nova Lite. If that variable is missing or empty, the call uses Claude 3 Haiku. The summary is saved as `description` and shown under the PDF in Browse Archives. Search matches the Textract text, not the summary. If Textract cannot read the file, the upload is deleted and the PDF is not added to a box.
-
-This is a CDK add-on beside **`aws-cdk-cognito-s3-base`**, same pattern as **`aws-cdk-dropbox`** and **`aws-cdk-calendar`**. It serves a Cognito-protected search API. Amplify is **not** used for this backend — run **`deploy.sh`**. The website is a consumer. The template site labels that panel **PDF Search**. [dliv.com](https://dliv.com) labels the same panel **Ancestry**.
-
 ## Features
 
 All API routes below require a Cognito JWT.
@@ -55,6 +49,51 @@ All API routes below require a Cognito JWT.
 - `backfill-describe.sh` adds descriptions + vocab for PDFs already READY
 
 The **docs** bucket is referenced only (never created or deleted). This stack **does** create a retained **extracts** bucket. `extractsBucket` in `config.ts` sets the name. A new site can use `{id}-pdf-extracts`. An existing stack that already created `{id}-ancestry-extracts` must keep that name.
+
+## Prerequisites
+
+Deploy **[aws-cdk-cognito-s3-base](https://github.com/ltm893/aws-cdk-cognito-s3-base)** first. This add-on uses that stack’s Cognito User Pool. `id` is read from `aws-cdk-cognito-s3-base/base/bin/config.ts`. Copy `user_pool_id` from `base_outputs.json` into `backend/bin/config.ts`.
+
+That base repo’s prerequisites also apply here. See [Prerequisites](https://github.com/ltm893/aws-cdk-cognito-s3-base#prerequisites) and [Bootstrap CDK](https://github.com/ltm893/aws-cdk-cognito-s3-base#bootstrap-cdk):
+
+- An AWS administrator account, with access keys installed (`aws configure`)
+- CDK bootstrapped once in that account and region
+- Node.js 20+
+
+This stack also needs an archive **S3 bucket**. `docsBucket` defaults to `{id}-pdf-docs`. `deploy.sh` creates that bucket when it is missing, then the stack imports it. Point `docsBucket` at an existing archive bucket to use that bucket. Dropbox lists `{id}-private`.
+
+Set `extractsBucket` and `describePrompt` in `backend/bin/config.ts` before the first deploy. A bucket name cannot be changed later. Leave `extractsBucket` unset only when the stack already owns `{id}-ancestry-extracts`.
+
+## Quick start
+
+```bash
+git clone https://github.com/ltm893/aws-cdk-pdf-search.git
+cd aws-cdk-pdf-search/backend
+cp bin/config.example.ts bin/config.ts
+# set userPoolId from aws-cdk-cognito-s3-base base_outputs.json.
+# docsBucket defaults to {id}-pdf-docs.
+# extractsBucket defaults to {id}-pdf-extracts in the example file.
+# describePrompt is the Bedrock sentence used after OCR.
+# id comes from aws-cdk-cognito-s3-base/base/bin/config.ts
+
+./scripts/deploy.sh
+./scripts/ingest.sh /path/to/local-pdf-folders   # optional upload + OCR
+./scripts/index-status.sh                        # S3 vs DynamoDB READY count
+./scripts/backfill-describe.sh                   # descriptions + vocab for READY docs
+./scripts/verify.sh --email you@example.com --password 'yourpassword'
+```
+
+`deploy.sh` writes **`pdf_search_outputs.json`** at the repo root (gitignored).
+
+## Integrating with the website
+
+Set Amplify env var **`PDF_SEARCH_API_URL`** to `api.base_url` from the outputs file. The website shows this as **PDF Search**. `SITE_PDF_SEARCH_LABEL` can rename that nav item. For example, `SITE_PDF_SEARCH_LABEL=Ancestry`.
+
+## General
+
+The website uploads a PDF in 8 MB parts into the docs bucket. The PDF can hold any scanned or text content. OCR starts only after the multipart upload completes. Amazon Textract then reads the pages and returns the text. `indexOcr` stores that text, then asks Amazon Bedrock for a one- or two-sentence summary of the document. The deployed function sets `BEDROCK_MODEL_ID` to Amazon Nova Lite, so those summaries come from Nova Lite. If that variable is missing or empty, the call uses Claude 3 Haiku. The summary is saved as `description` and shown under the PDF in Browse Archives. Search matches the Textract text, not the summary. If Textract cannot read the file, the upload is deleted and the PDF is not added to a box.
+
+This is a CDK add-on beside **`aws-cdk-cognito-s3-base`**, same pattern as **`aws-cdk-dropbox`** and **`aws-cdk-calendar`**. It serves a Cognito-protected search API. Amplify is **not** used for this backend — run **`deploy.sh`**. The website is a consumer. The template site labels that panel **PDF Search**. Set `SITE_PDF_SEARCH_LABEL=Ancestry` to rename that nav item.
 
 ## What happens after a PDF is uploaded
 
@@ -170,46 +209,8 @@ This does **not** subtract terms from the `VOCAB` rollup (suggest can still ment
 | **Multipart Uploads** | `8 MB` chunks | Browser uploads split PDFs into 8 MB parts; Textract does not start until `POST /uploads/complete` succeeds. |
 | **Page Extracts TTL** | `7 days` (`EXTRACT_TTL_SECONDS`) | Extract links expire after 7 days. Any `GET /extracts?key=` request after expiration deletes the object and returns `404`; S3 lifecycle rules clean up unrequested objects daily. |
 | **Deleting PDFs** | Extracts & `VOCAB` retained | Deleting a source PDF removes its DynamoDB `META`, `PAGE#`, and `JOB#` rows, but leaves existing 7-day page extracts intact and keeps autocomplete terms in `VOCAB` until a corpus rebuild. |
+| **Vocabulary cleanup** | Stopwords, short tokens, corpus count `≥ 2` | Tokens keep words of 3 or more letters and years from 1600 to 2099. Possessives are stripped. Stopwords and shorter words are dropped. Each document keeps its top 20 terms. The corpus keeps a term only after it appears at least twice, up to 5,000 terms. `GET /suggest` returns the 10 most common matching terms. |
 | **Bucket Names** | Immutable after deploy | `extractsBucket` (and `docsBucket` if created by `deploy.sh`) cannot be renamed once deployed without recreating the bucket. |
-
-## Prerequisites
-
-Deploy **[aws-cdk-cognito-s3-base](https://github.com/ltm893/aws-cdk-cognito-s3-base)** first. This add-on uses that stack’s Cognito User Pool. `id` is read from `aws-cdk-cognito-s3-base/base/bin/config.ts`. Copy `user_pool_id` from `base_outputs.json` into `backend/bin/config.ts`.
-
-That base repo’s prerequisites also apply here. See [Prerequisites](https://github.com/ltm893/aws-cdk-cognito-s3-base#prerequisites) and [Bootstrap CDK](https://github.com/ltm893/aws-cdk-cognito-s3-base#bootstrap-cdk):
-
-- An AWS administrator account, with access keys installed (`aws configure`)
-- CDK bootstrapped once in that account and region
-- Node.js 20+
-
-This stack also needs an archive **S3 bucket**. `docsBucket` defaults to `{id}-pdf-docs`. `deploy.sh` creates that bucket when it is missing, then the stack imports it. Point `docsBucket` at an existing archive bucket to use that bucket. Dropbox lists `{id}-private`.
-
-Set `extractsBucket` and `describePrompt` in `backend/bin/config.ts` before the first deploy. A bucket name cannot be changed later. Leave `extractsBucket` unset only when the stack already owns `{id}-ancestry-extracts`.
-
-## Quick start
-
-```bash
-git clone https://github.com/ltm893/aws-cdk-pdf-search.git
-cd aws-cdk-pdf-search/backend
-cp bin/config.example.ts bin/config.ts
-# set userPoolId from aws-cdk-cognito-s3-base base_outputs.json.
-# docsBucket defaults to {id}-pdf-docs.
-# extractsBucket defaults to {id}-pdf-extracts in the example file.
-# describePrompt is the Bedrock sentence used after OCR.
-# id comes from aws-cdk-cognito-s3-base/base/bin/config.ts
-
-./scripts/deploy.sh
-./scripts/ingest.sh /path/to/local-pdf-folders   # optional upload + OCR
-./scripts/index-status.sh                        # S3 vs DynamoDB READY count
-./scripts/backfill-describe.sh                   # descriptions + vocab for READY docs
-./scripts/verify.sh --email you@example.com --password 'yourpassword'
-```
-
-`deploy.sh` writes **`pdf_search_outputs.json`** at the repo root (gitignored).
-
-## Integrating with the website
-
-Set Amplify env var **`PDF_SEARCH_API_URL`** to `api.base_url` from the outputs file. The website shows this as **PDF Search**. `SITE_PDF_SEARCH_LABEL` can rename that nav item. dliv.com sets the label to **Ancestry**.
 
 ## Testing
 
